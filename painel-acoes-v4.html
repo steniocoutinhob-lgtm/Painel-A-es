@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel de Ações B3 — Stenio</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#0d1117; --bg2:#161b22; --bg3:#1c2128; --card:#161b22;
+  --border:#30363d; --green:#3fb950; --green2:#238636;
+  --red:#f85149; --gold:#d29922; --blue:#58a6ff; --purple:#bc8cff;
+  --text:#e6edf3; --text2:#8b949e; --text3:#484f58;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;}
+
+/* HEADER */
+.header{background:var(--bg2);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--green),var(--blue));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;}
+.brand-title{font-size:16px;font-weight:700;}
+.brand-title span{color:var(--green);}
+.header-right{display:flex;align-items:center;gap:10px;}
+.status-pill{display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:11px;color:var(--text2);font-family:'DM Mono',monospace;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--text3);}
+.dot.live{background:var(--green);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.btn{padding:7px 14px;border-radius:7px;border:none;font-size:13px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;}
+.btn-green{background:var(--green2);color:#fff;border:1px solid var(--green);}
+.btn-green:hover{background:var(--green);}
+.btn-green:disabled{opacity:.5;cursor:not-allowed;}
+
+/* TABS */
+.tabs{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 24px;display:flex;gap:2px;}
+.tab{padding:11px 16px;font-size:13px;font-weight:500;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;transition:all .2s;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue);}
+
+/* CONTENT */
+.content{padding:18px 24px;display:none;}
+.content.active{display:block;}
+
+/* LOADING */
+.loading{text-align:center;padding:60px 20px;}
+.spinner{width:42px;height:42px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 12px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading p{color:var(--text2);font-size:13px;margin-top:6px;}
+.progress-bar{width:300px;height:4px;background:var(--border);border-radius:2px;margin:12px auto 0;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--green));border-radius:2px;transition:width .3s;}
+
+/* CARDS */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:18px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;}
+.card-label{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px;}
+.card-value{font-size:22px;font-weight:700;font-family:'DM Mono',monospace;}
+.card-sub{font-size:11px;color:var(--text2);margin-top:3px;}
+.c-green{color:var(--green);} .c-red{color:var(--red);} .c-gold{color:var(--gold);} .c-blue{color:var(--blue);}
+
+/* CONTROLS */
+.controls{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center;}
+.search{flex:1;min-width:180px;background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:8px 12px;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;outline:none;}
+.search:focus{border-color:var(--blue);}
+.search::placeholder{color:var(--text3);}
+.sel{background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:8px 10px;color:var(--text);font-size:13px;outline:none;cursor:pointer;font-family:'DM Sans',sans-serif;}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead th{background:var(--bg3);padding:9px 12px;text-align:left;font-size:10px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;cursor:pointer;user-select:none;}
+thead th:hover{color:var(--text);}
+tbody tr{border-top:1px solid var(--border);transition:background .15s;}
+tbody tr:hover{background:var(--bg3);}
+tbody td{padding:9px 12px;white-space:nowrap;font-family:'DM Mono',monospace;font-size:12px;}
+tbody td.name-col{font-family:'DM Sans',sans-serif;font-weight:600;font-size:13px;}
+.badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;}
+.badge-buy{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.3);}
+.badge-sell{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.3);}
+.badge-watch{background:rgba(210,153,34,.15);color:var(--gold);border:1px solid rgba(210,153,34,.3);}
+.bar-wrap{width:60px;height:4px;background:var(--bg3);border-radius:2px;}
+.bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--blue),var(--green));}
+.pos{color:var(--green);} .neg{color:var(--red);}
+.pag{display:flex;align-items:center;justify-content:space-between;padding:10px 0;}
+.pag-info{font-size:11px;color:var(--text2);}
+.pag-btns{display:flex;gap:4px;}
+.pb{padding:4px 9px;border-radius:5px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:11px;cursor:pointer;}
+.pb:hover{border-color:var(--blue);color:var(--blue);}
+.pb.active{background:var(--blue);color:#000;border-color:var(--blue);font-weight:700;}
+
+/* CHARTS */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;}
+.chart-title{font-size:11px;font-weight:600;color:var(--text2);margin-bottom:12px;text-transform:uppercase;letter-spacing:.5px;}
+.chart-wrap{height:200px;position:relative;}
+
+/* CARTEIRA */
+.carteira-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;}
+.ativo-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;}
+.ativo-ticker{font-weight:700;font-size:15px;}
+.ativo-emp{font-size:11px;color:var(--text2);margin-top:2px;}
+.ativo-row{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border);}
+.ativo-row:last-child{border:none;}
+.ativo-lbl{color:var(--text2);}
+
+/* ALERTAS */
+.alert-form{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:14px;}
+.alert-form h3{font-size:13px;font-weight:600;margin-bottom:12px;}
+.form-row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;}
+.fg{display:flex;flex-direction:column;gap:4px;}
+.fg label{font-size:10px;color:var(--text2);}
+.fi{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:7px 10px;color:var(--text);font-size:13px;outline:none;font-family:'DM Sans',sans-serif;width:130px;}
+.fi:focus{border-color:var(--blue);}
+.alerts-list{display:flex;flex-direction:column;gap:6px;}
+.alert-item{background:var(--card);border:1px solid var(--border);border-radius:7px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-size:12px;}
+.alert-item.triggered{border-color:var(--gold);background:rgba(210,153,34,.05);}
+.alert-rm{color:var(--red);cursor:pointer;font-size:17px;line-height:1;}
+.empty{text-align:center;padding:40px;color:var(--text2);font-size:13px;}
+@media(max-width:700px){.charts-grid{grid-template-columns:1fr;}.cards-grid{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="brand">
+    <div class="brand-icon">📈</div>
+    <div class="brand-title">Painel B3 <span>Stenio</span></div>
+  </div>
+  <div class="header-right">
+    <div class="status-pill"><div class="dot" id="dot"></div><span id="statusTxt">Aguardando...</span></div>
+    <button class="btn btn-green" id="btnR" onclick="loadAll()">↻ Atualizar</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('radar',this)">🔭 Radar</div>
+  <div class="tab" onclick="showTab('carteira',this)">💼 Carteira</div>
+  <div class="tab" onclick="showTab('graficos',this)">📊 Gráficos</div>
+  <div class="tab" onclick="showTab('alertas',this)">🔔 Alertas</div>
+</div>
+
+<!-- RADAR -->
+<div class="content active" id="tab-radar">
+  <div id="cardsArea"></div>
+  <div class="controls">
+    <input class="search" id="srch" placeholder="🔍 Buscar ticker ou empresa..." oninput="renderTable()">
+    <select class="sel" id="fSinal" onchange="renderTable()">
+      <option value="">Todos os sinais</option>
+      <option value="COMPRA">✅ Compra</option>
+      <option value="AGUARDAR">⏳ Aguardar</option>
+      <option value="VENDA">❌ Venda</option>
+    </select>
+    <select class="sel" id="fHoriz" onchange="renderTable()">
+      <option value="">Todos os horizontes</option>
+      <option value="Curto">⚡ Curto</option>
+      <option value="Médio">📆 Médio</option>
+      <option value="Longo">🌱 Longo</option>
+    </select>
+  </div>
+  <div id="loadArea" class="loading">
+    <div class="spinner"></div>
+    <p id="loadMsg">Iniciando...</p>
+    <div class="progress-bar"><div class="progress-fill" id="progBar" style="width:0%"></div></div>
+  </div>
+  <div id="tblArea" style="display:none">
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th onclick="srt('ticker')">Ticker</th>
+          <th onclick="srt('empresa')">Empresa</th>
+          <th onclick="srt('price')">Preço</th>
+          <th onclick="srt('changepct')">Var%</th>
+          <th onclick="srt('score')">Score ▼</th>
+          <th>Barra</th>
+          <th onclick="srt('pe')">P/L</th>
+          <th onclick="srt('eps')">EPS</th>
+          <th onclick="srt('distTopo')">Dist.Topo</th>
+          <th onclick="srt('volume')">Volume</th>
+          <th>Sinal</th>
+          <th>Horizonte</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="pag">
+      <div class="pag-info" id="pagInfo"></div>
+      <div class="pag-btns" id="pagBtns"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CARTEIRA -->
+<div class="content" id="tab-carteira">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+    <div style="font-size:15px;font-weight:700;">💼 Minha Carteira</div>
+    <button class="btn btn-green" onclick="toggleForm()">+ Adicionar</button>
+  </div>
+  <div id="addForm" style="display:none" class="alert-form">
+    <h3>Registrar Operação</h3>
+    <div class="form-row">
+      <div class="fg"><label>Ticker</label><input class="fi" id="inTk" placeholder="PETR4"></div>
+      <div class="fg"><label>Tipo</label><select class="fi" id="inTp"><option value="compra">Compra</option><option value="venda">Venda</option></select></div>
+      <div class="fg"><label>Qtd</label><input class="fi" id="inQt" type="number" placeholder="100"></div>
+      <div class="fg"><label>Preço R$</label><input class="fi" id="inPr" type="number" step="0.01" placeholder="0.00"></div>
+      <div class="fg"><label>Data</label><input class="fi" id="inDt" type="date"></div>
+      <button class="btn btn-green" onclick="addOp()" style="margin-bottom:0">Registrar</button>
+    </div>
+  </div>
+  <div id="carteiraArea"><div class="empty">📭 Carteira vazia. Adicione seu primeiro ativo!</div></div>
+  <div id="carteiraCards" style="margin-top:16px"></div>
+</div>
+
+<!-- GRÁFICOS -->
+<div class="content" id="tab-graficos">
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title">Top 10 — Score</div><div class="chart-wrap"><canvas id="cScore"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Distribuição por Sinal</div><div class="chart-wrap"><canvas id="cSinal"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Top 10 — Dist. do Topo</div><div class="chart-wrap"><canvas id="cTopo"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Carteira por Ativo</div><div class="chart-wrap"><canvas id="cCarteira"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ALERTAS -->
+<div class="content" id="tab-alertas">
+  <div class="alert-form">
+    <h3>🔔 Criar Alerta de Preço</h3>
+    <div class="form-row">
+      <div class="fg"><label>Ticker</label><input class="fi" id="aTk" placeholder="PETR4"></div>
+      <div class="fg"><label>Tipo</label><select class="fi" id="aTp"><option value="acima">Acima de</option><option value="abaixo">Abaixo de</option></select></div>
+      <div class="fg"><label>Preço R$</label><input class="fi" id="aPr" type="number" step="0.01"></div>
+      <button class="btn btn-green" onclick="addAlert()">Criar</button>
+    </div>
+  </div>
+  <div id="alertsList"><div class="empty">Nenhum alerta cadastrado.</div></div>
+</div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────
+const TOKEN = 'kmZg3KHdzSeteZ3hTfTanE';
+const BASE = 'https://brapi.dev/api/quote/';
+
+const TICKERS = [
+  'PETR4','VALE3','ABEV3','WEGE3','BBDC4','ITUB4','BBAS3','SBSP3','RENT3','PETR3',
+  'EMBR3','EQTL3','MBRF3','ELET3','VIVT3','USIM5','MGLU3','RAIL3','ENEV3','PRIO3',
+  'SUZB3','B3SA3','GGBR4','CPLE6','VBBR3','TIMS3','UGPA3','ITSA4','RADL3','LREN3',
+  'MOTV3','COGN3','CSAN3','RDOR3','INTB3','ASAI3','CYRE3','FLRY3','ALOS3','BRAV3',
+  'AZZA3','CMIG4','CURY3','BBSE3','GOAU4','DIRR3','POMO4','BEEF3','CSNA3','NATU3',
+  'AURE3','IRBR3','EGIE3','MULT3','CPLE3','CPFE3','CSMG3','TEND3','SMFT3','ELET6',
+  'VIVA3','GGPS3','HAPV3','PORT3','CBAV3','BBDC3','TOTS3','HYPE3','MRVE3','NEOE3',
+  'SMTO3','BRAP4','VAMO3','PSSA3','BHIA3','SLCE3','MOVI3','CMIN3','CXSE3','YDUQ3',
+  'ISAE4','PCAR3','SRNA3','ECOR3','CEAB3','AMBP3','CVCB3','RECV3','CASH3','VULC3',
+  'BRKM5','ORVR3','UNIP6','ANIM3','VTRU3','DESK3','TFCO4','RAIZ4','EZTC3','MDNE3',
+  'MILS3','SIMH3','KEPL3','ODPV3','SBFG3','TUPY3','GRND3','ALPA4','PLPL3','JHSF3',
+  'ITUB3','BRSR6','MYPK3','SAPR4','LIGT3','FRAS3','KLBN4','USIM3','AMER3','BPAN4',
+  'GMAT3','LWSA3','AZUL4','TTEN3','GUAR3','RAPT4','HBSA3','GFSA3','PETZ3','LAVV3',
+  'MDIA3','ALLD3','CAML3','ONCO3','LEVE3','CEEB3','PRNR3','FESA4','DASA3','SEER3',
+  'QUAL3','LJQQ3','POSI3','ABCB4','DXCO3','OBTC3','OPCT3','LOGG3','RCSL4','HBOR3',
+  'BMOB3','EVEN3','SYNE3','TGMA3','PGMN3','RANI3','VLID3','IFCM3','ARML3','TAEE4',
+  'TRIS3','TASA4','FIQE3','KLBN3','AGRO3','POMO3','JALL3','WIZC3','VVEO3','JSLG3',
+  'SOJA3','MELK3','LOGN3','TAEE3','AZEV4','BMGB4','CSED3'
+];
+
+// ── STATE ───────────────────────────────────────────────
+let allData = [], filtered = [];
+let sortCol = 'score', sortAsc = false, curPage = 1;
+const PAGE = 30;
+let carteira = JSON.parse(localStorage.getItem('cart_b3') || '[]');
+let alerts = JSON.parse(localStorage.getItem('alrt_b3') || '[]');
+let charts = {};
+
+// ── HELPERS ─────────────────────────────────────────────
+const pn = v => (v === null || v === undefined || isNaN(v)) ? null : parseFloat(v);
+const fmt = (v, d=2) => v != null ? v.toFixed(d) : '—';
+const fmtR = v => v != null ? 'R$ ' + v.toFixed(2) : '—';
+
+function calcScore(r) {
+  if (!r.eps || !r.price || !r.pe || r.pe <= 0 || r.price <= 0 || !r.distTopo) return null;
+  return (r.eps / r.price) * (1 / r.pe) * r.distTopo * 100;
+}
+function getSinal(s) {
+  if (s === null) return 'AGUARDAR';
+  if (s >= 5) return 'COMPRA';
+  if (s >= 2) return 'AGUARDAR';
+  return 'VENDA';
+}
+function getHoriz(r) {
+  if (!r.score) return '—';
+  if (r.beta && Math.abs(r.beta) > 0.5 && r.score >= 5) return 'Curto';
+  if (r.score >= 3) return 'Médio';
+  return 'Longo';
+}
+
+// ── LOAD ────────────────────────────────────────────────
+async function loadAll() {
+  const btn = document.getElementById('btnR');
+  btn.disabled = true; btn.textContent = '⟳ Carregando...';
+  setStatus(false, 'Carregando...');
+  document.getElementById('loadArea').style.display = 'block';
+  document.getElementById('tblArea').style.display = 'none';
+  allData = [];
+
+  // Batches of 20
+  const batches = [];
+  for (let i = 0; i < TICKERS.length; i += 20)
+    batches.push(TICKERS.slice(i, i + 20));
+
+  for (let i = 0; i < batches.length; i++) {
+    const pct = Math.round(((i) / batches.length) * 100);
+    document.getElementById('progBar').style.width = pct + '%';
+    document.getElementById('loadMsg').textContent = `Carregando tickers ${i*20+1}–${Math.min((i+1)*20, TICKERS.length)} de ${TICKERS.length}...`;
+
+    try {
+      const url = `${BASE}${batches[i].join(',')}?token=${TOKEN}&fundamental=true&range=1d`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.results) {
+        data.results.forEach(s => {
+          const price = pn(s.regularMarketPrice);
+          const high52 = pn(s.fiftyTwoWeekHigh);
+          const distTopo = (high52 && price) ? high52 - price : null;
+          const r = {
+            ticker: s.symbol,
+            empresa: s.longName || s.shortName || s.symbol,
+            price,
+            changepct: pn(s.regularMarketChangePercent),
+            volume: pn(s.regularMarketVolume),
+            pe: pn(s.priceEarnings),
+            eps: pn(s.earningsPerShare),
+            high52,
+            low52: pn(s.fiftyTwoWeekLow),
+            distTopo,
+            beta: pn(s.beta),
+            marketcap: pn(s.marketCap),
+          };
+          r.score = calcScore(r);
+          r.sinal = getSinal(r.score);
+          r.horizonte = getHoriz(r);
+          allData.push(r);
+        });
+      }
+    } catch(e) {
+      console.warn('Erro no batch', batches[i], e);
+    }
+    await new Promise(r => setTimeout(r, 300)); // pequena pausa entre batches
+  }
+
+  document.getElementById('progBar').style.width = '100%';
+  checkAlerts();
+  setStatus(true, `${allData.length} ativos · ${new Date().toLocaleTimeString('pt-BR')}`);
+  renderCards();
+  renderTable();
+  document.getElementById('loadArea').style.display = 'none';
+  document.getElementById('tblArea').style.display = 'block';
+  if (document.getElementById('tab-graficos').classList.contains('active')) renderCharts();
+
+  btn.disabled = false; btn.textContent = '↻ Atualizar';
+}
+
+function setStatus(live, txt) {
+  document.getElementById('dot').className = 'dot' + (live ? ' live' : '');
+  document.getElementById('statusTxt').textContent = txt;
+}
+
+// ── CARDS ───────────────────────────────────────────────
+function renderCards() {
+  const compras = allData.filter(r => r.sinal === 'COMPRA').length;
+  const top = allData.filter(r=>r.score).sort((a,b)=>b.score-a.score)[0] || {};
+  const semDados = TICKERS.length - allData.length;
+  document.getElementById('cardsArea').innerHTML = `<div class="cards-grid">
+    <div class="card"><div class="card-label">Ativos Carregados</div><div class="card-value c-blue">${allData.length}</div><div class="card-sub">de ${TICKERS.length} monitorados</div></div>
+    <div class="card"><div class="card-label">Oportunidades</div><div class="card-value c-green">${compras}</div><div class="card-sub">sinais de COMPRA</div></div>
+    <div class="card"><div class="card-label">Melhor Score</div><div class="card-value c-gold">${top.score?.toFixed(2)||'—'}</div><div class="card-sub">${top.ticker||''}</div></div>
+    <div class="card"><div class="card-label">Sem Dados</div><div class="card-value c-red">${semDados}</div><div class="card-sub">não retornados</div></div>
+  </div>`;
+}
+
+// ── TABLE ───────────────────────────────────────────────
+function renderTable() {
+  const s = document.getElementById('srch').value.toLowerCase();
+  const fs = document.getElementById('fSinal').value;
+  const fh = document.getElementById('fHoriz').value;
+
+  filtered = allData.filter(r => {
+    if (s && !r.ticker.toLowerCase().includes(s) && !r.empresa.toLowerCase().includes(s)) return false;
+    if (fs && r.sinal !== fs) return false;
+    if (fh && !r.horizonte.startsWith(fh)) return false;
+    return true;
+  }).sort((a,b) => {
+    let va = a[sortCol], vb = b[sortCol];
+    if (va===null) va = sortAsc ? Infinity : -Infinity;
+    if (vb===null) vb = sortAsc ? Infinity : -Infinity;
+    if (typeof va === 'string') return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+    return sortAsc ? va-vb : vb-va;
+  });
+
+  const total = filtered.length;
+  const pages = Math.ceil(total/PAGE) || 1;
+  curPage = Math.min(curPage, pages);
+  const st = (curPage-1)*PAGE;
+  const page = filtered.slice(st, st+PAGE);
+  const maxS = Math.max(...filtered.map(r=>r.score||0), 1);
+
+  document.getElementById('tbody').innerHTML = page.map(r => {
+    const pct = r.score ? Math.min(100,(r.score/maxS)*100) : 0;
+    const vc = r.changepct > 0 ? 'pos' : r.changepct < 0 ? 'neg' : '';
+    const bc = r.sinal==='COMPRA' ? 'badge-buy' : r.sinal==='VENDA' ? 'badge-sell' : 'badge-watch';
+    const bt = r.sinal==='COMPRA' ? '✅ Compra' : r.sinal==='VENDA' ? '❌ Venda' : '⏳ Aguardar';
+    return `<tr>
+      <td class="name-col">${r.ticker}</td>
+      <td style="font-family:'DM Sans',sans-serif;max-width:160px;overflow:hidden;text-overflow:ellipsis;color:var(--text2);font-size:11px">${r.empresa}</td>
+      <td>${fmtR(r.price)}</td>
+      <td class="${vc}">${r.changepct!=null?(r.changepct>0?'+':'')+r.changepct.toFixed(2)+'%':'—'}</td>
+      <td>${fmt(r.score)}</td>
+      <td><div class="bar-wrap"><div class="bar-fill" style="width:${pct}%"></div></div></td>
+      <td>${fmt(r.pe)}</td>
+      <td>${fmt(r.eps)}</td>
+      <td>${fmt(r.distTopo)}</td>
+      <td>${r.volume?(r.volume/1e6).toFixed(1)+'M':'—'}</td>
+      <td><span class="badge ${bc}">${bt}</span></td>
+      <td>${r.horizonte}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('pagInfo').textContent = `${st+1}–${Math.min(st+PAGE,total)} de ${total}`;
+  let ph = `<button class="pb" onclick="gp(${curPage-1})" ${curPage<=1?'disabled':''}>‹</button>`;
+  for (let p=Math.max(1,curPage-2); p<=Math.min(pages,curPage+2); p++)
+    ph += `<button class="pb ${p===curPage?'active':''}" onclick="gp(${p})">${p}</button>`;
+  ph += `<button class="pb" onclick="gp(${curPage+1})" ${curPage>=pages?'disabled':''}>›</button>`;
+  document.getElementById('pagBtns').innerHTML = ph;
+}
+
+function gp(p) { curPage=p; renderTable(); }
+function srt(col) { if(sortCol===col) sortAsc=!sortAsc; else{sortCol=col;sortAsc=false;} renderTable(); }
+
+// ── CHARTS ──────────────────────────────────────────────
+function renderCharts() {
+  const valid = [...allData].filter(r=>r.score).sort((a,b)=>b.score-a.score).slice(0,10);
+  const compras = allData.filter(r=>r.sinal==='COMPRA').length;
+  const aguarda = allData.filter(r=>r.sinal==='AGUARDAR').length;
+  const vendas  = allData.filter(r=>r.sinal==='VENDA').length;
+  const topT = [...allData].filter(r=>r.distTopo).sort((a,b)=>b.distTopo-a.distTopo).slice(0,10);
+
+  const baseOpts = {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'#8b949e',font:{size:9}},grid:{color:'#21262d'}},
+            y:{ticks:{color:'#8b949e',font:{size:9}},grid:{color:'#21262d'}}}};
+
+  ['cScore','cSinal','cTopo','cCarteira'].forEach(id => { if(charts[id]){charts[id].destroy();} });
+
+  charts.cScore = new Chart(document.getElementById('cScore'),{type:'bar',
+    data:{labels:valid.map(r=>r.ticker),datasets:[{data:valid.map(r=>r.score?.toFixed(2)),backgroundColor:'rgba(88,166,255,.75)',borderRadius:4}]},options:baseOpts});
+
+  charts.cSinal = new Chart(document.getElementById('cSinal'),{type:'doughnut',
+    data:{labels:['Compra','Aguardar','Venda'],datasets:[{data:[compras,aguarda,vendas],backgroundColor:['rgba(63,185,80,.8)','rgba(210,153,34,.8)','rgba(248,81,73,.8)'],borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#8b949e',font:{size:11}}}}}});
+
+  charts.cTopo = new Chart(document.getElementById('cTopo'),{type:'bar',
+    data:{labels:topT.map(r=>r.ticker),datasets:[{data:topT.map(r=>r.distTopo?.toFixed(2)),backgroundColor:'rgba(188,140,255,.75)',borderRadius:4}]},options:baseOpts});
+
+  renderCartChart();
+}
+
+function renderCartChart() {
+  const tks = [...new Set(carteira.map(o=>o.ticker))];
+  const vals = tks.map(t=>{
+    let q=0; carteira.filter(o=>o.ticker===t).forEach(o=>q+=o.tipo==='compra'?o.qtd:-o.qtd);
+    return q*(allData.find(r=>r.ticker===t)?.price||0);
+  }).filter(v=>v>0);
+  const lbls = tks.filter((_,i)=>vals[i]>0);
+  if(charts.cCarteira){charts.cCarteira.destroy();}
+  if(!lbls.length){const c=document.getElementById('cCarteira').getContext('2d');c.fillStyle='#8b949e';c.font='13px DM Sans';c.textAlign='center';c.fillText('Carteira vazia',150,100);return;}
+  charts.cCarteira = new Chart(document.getElementById('cCarteira'),{type:'doughnut',
+    data:{labels:lbls,datasets:[{data:vals,backgroundColor:lbls.map((_,i)=>['#3fb950','#58a6ff','#bc8cff','#d29922','#f85149','#79c0ff'][i%6]),borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#8b949e',font:{size:10}}}}}});
+}
+
+// ── CARTEIRA ────────────────────────────────────────────
+function toggleForm(){const f=document.getElementById('addForm');f.style.display=f.style.display==='none'?'block':'none';document.getElementById('inDt').valueAsDate=new Date();}
+function addOp(){
+  const tk=document.getElementById('inTk').value.toUpperCase().trim();
+  const tp=document.getElementById('inTp').value;
+  const qt=parseFloat(document.getElementById('inQt').value);
+  const pr=parseFloat(document.getElementById('inPr').value);
+  const dt=document.getElementById('inDt').value;
+  if(!tk||!qt||!pr)return alert('Preencha todos os campos!');
+  carteira.push({ticker:tk,tipo:tp,qtd:qt,preco:pr,data:dt,id:Date.now()});
+  localStorage.setItem('cart_b3',JSON.stringify(carteira));
+  document.getElementById('addForm').style.display='none';
+  renderCarteira();renderCartChart();
+}
+function renderCarteira(){
+  const tks=[...new Set(carteira.map(o=>o.ticker))];
+  if(!tks.length){document.getElementById('carteiraArea').innerHTML='<div class="empty">📭 Carteira vazia.</div>';document.getElementById('carteiraCards').innerHTML='';return;}
+  let inv=0,atu=0;
+  const html=tks.map(t=>{
+    const ops=carteira.filter(o=>o.ticker===t);
+    let q=0,ct=0;ops.forEach(o=>{if(o.tipo==='compra'){q+=o.qtd;ct+=o.qtd*o.preco;}else q-=o.qtd;});
+    const pm=q>0?ct/q:0;const row=allData.find(r=>r.ticker===t);
+    const pa=row?.price||pm;const va=q*pa;const lp=va-(q*pm);const pct=pm>0?((pa/pm)-1)*100:0;
+    inv+=q*pm;atu+=va;
+    return `<div class="ativo-card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:10px"><div><div class="ativo-ticker">${t}</div><div class="ativo-emp">${row?.empresa||''}</div></div><span class="badge ${pct>=0?'badge-buy':'badge-sell'}">${pct>=0?'+':''}${pct.toFixed(2)}%</span></div>
+      <div class="ativo-row"><span class="ativo-lbl">Qtd</span><span>${q}</span></div>
+      <div class="ativo-row"><span class="ativo-lbl">Preço Médio</span><span>${fmtR(pm)}</span></div>
+      <div class="ativo-row"><span class="ativo-lbl">Preço Atual</span><span>${fmtR(pa)}</span></div>
+      <div class="ativo-row"><span class="ativo-lbl">Total</span><span>${fmtR(va)}</span></div>
+      <div class="ativo-row"><span class="ativo-lbl">Lucro/Prejuízo</span><span class="${lp>=0?'c-green':'c-red'}">${fmtR(lp)}</span></div>
+    </div>`;
+  }).join('');
+  document.getElementById('carteiraArea').innerHTML=`<div class="carteira-grid">${html}</div>`;
+  const rt=inv>0?((atu/inv)-1)*100:0;
+  document.getElementById('carteiraCards').innerHTML=`<div class="cards-grid">
+    <div class="card"><div class="card-label">Investido</div><div class="card-value c-blue">${fmtR(inv)}</div></div>
+    <div class="card"><div class="card-label">Valor Atual</div><div class="card-value c-green">${fmtR(atu)}</div></div>
+    <div class="card"><div class="card-label">Rentabilidade</div><div class="card-value ${rt>=0?'c-green':'c-red'}">${rt>=0?'+':''}${rt.toFixed(2)}%</div></div>
+  </div>`;
+}
+
+// ── ALERTAS ─────────────────────────────────────────────
+function addAlert(){
+  const tk=document.getElementById('aTk').value.toUpperCase().trim();
+  const tp=document.getElementById('aTp').value;
+  const pr=parseFloat(document.getElementById('aPr').value);
+  if(!tk||!pr)return alert('Preencha todos os campos!');
+  alerts.push({ticker:tk,tipo:tp,preco:pr,id:Date.now(),triggered:false});
+  localStorage.setItem('alrt_b3',JSON.stringify(alerts));renderAlerts();
+}
+function rmAlert(id){alerts=alerts.filter(a=>a.id!==id);localStorage.setItem('alrt_b3',JSON.stringify(alerts));renderAlerts();}
+function checkAlerts(){
+  alerts.forEach(a=>{const row=allData.find(r=>r.ticker===a.ticker);if(!row?.price)return;a.triggered=a.tipo==='acima'?row.price>=a.preco:row.price<=a.preco;});
+  localStorage.setItem('alrt_b3',JSON.stringify(alerts));renderAlerts();
+}
+function renderAlerts(){
+  if(!alerts.length){document.getElementById('alertsList').innerHTML='<div class="empty">Nenhum alerta.</div>';return;}
+  document.getElementById('alertsList').innerHTML=`<div class="alerts-list">${alerts.map(a=>`
+    <div class="alert-item ${a.triggered?'triggered':''}">
+      <div><strong>${a.ticker}</strong> — ${a.tipo} R$ ${a.preco.toFixed(2)}${a.triggered?' 🔔 <span style="color:var(--gold)">ATINGIDO!</span>':''}</div>
+      <span class="alert-rm" onclick="rmAlert(${a.id})">×</span>
+    </div>`).join('')}</div>`;
+}
+
+// ── TABS ────────────────────────────────────────────────
+function showTab(id,el){
+  document.querySelectorAll('.content').forEach(c=>c.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');el.classList.add('active');
+  if(id==='carteira')renderCarteira();
+  if(id==='graficos'&&allData.length)renderCharts();
+  if(id==='alertas')renderAlerts();
+}
+
+// ── INIT ────────────────────────────────────────────────
+loadAll();
+setInterval(loadAll, 5*60*1000);
+</script>
+</body>
+</html>
